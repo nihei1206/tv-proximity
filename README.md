@@ -2,80 +2,71 @@
 
 # tv-proximity
 
-**On-device AI proximity blackout app for Android TV**  
-Automatically blacks out the TV screen when your child sits too close — without pausing YouTube, cutting audio, or blocking the remote.
+**Android TV 向け オンデバイス AI 近づきすぎ防止・画面暗転アプリ**  
+子どもがテレビに近づきすぎたら、裏の YouTube 再生・音声・リモコン操作を一切止めずに画面だけ真っ黒に暗転します。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Android CI](https://github.com/nihei1206/tv-proximity/actions/workflows/android-ci.yml/badge.svg)](https://github.com/nihei1206/tv-proximity/actions/workflows/android-ci.yml)
 [![Platform](https://img.shields.io/badge/Platform-Android%20TV%20(API%2026%2B)-3DDC84?logo=android&logoColor=white)](https://developer.android.com/tv)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Camera2%20%2B%20ML%20Kit-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 
-[English](README.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Tiếng Việt](README.vi.md)
+[日本語](README.md) | [English](README.en.md) | [中文](README.zh.md) | [한국어](README.ko.md) | [Tiếng Việt](README.vi.md)
 
 <br />
 
-[![Watch the Demo Video](https://img.youtube.com/vi/J_7NcY565uU/hqdefault.jpg)](https://youtu.be/J_7NcY565uU)
+[![デモ動画を見る](https://img.youtube.com/vi/J_7NcY565uU/hqdefault.jpg)](https://youtu.be/J_7NcY565uU)
 
-*Demo video (Japanese audio with English / Korean / Vietnamese subtitles)*
+*デモ動画（日本語音声・英語 / 韓国語 / ベトナム語字幕付き）*
 
 </div>
 
 ---
 
-## Why This Exists
+## 主な特徴
 
-Telling kids to "step back from the TV" ten times a day is exhausting — and pausing the video or switching screens usually ends in tears.
+- **再生を止めない黒オーバーレイ**: `TYPE_APPLICATION_OVERLAY` + `FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCHABLE | FLAG_LAYOUT_IN_SCREEN` により、裏の YouTube 映像・音声・リモコン操作を一切妨げずに画面だけ暗転します。
+- **オンデバイス AI 完結**: Google ML Kit Face Detection を端末内で実行。ML Kit 同梱の Firebase DataTransport 外部ログ送信コンポーネントも `AndroidManifest.xml` で `tools:node="remove"` 済みです。
+- **低スペック TV 向け超軽量設計（約 51 MB）**: メモリ 1 GB の AQUA Android TV で実測約 51 MB。Camera2 API + `ImageReader`（`640x480` `YUV_420_888`）を 700 ms 間隔に間引いて解析します。
+- **USB カメラ ID の動的取得＆自動復旧**: 起動のたびに `cameraManager.cameraIdList` からその時刺さっているカメラ ID を動的に選び、12 秒フレーム途絶ウォッチドッグでハング時も自動再接続します。
+- **リビング運用向けの工夫**:
+  - **背の低い顔優先**: 複数の顔が映った場合、画面下側（子ども）を優先して判定し、後ろに立つ大人を無視します。
+  - **横切り防止デバウンス**: `1.2 秒` 連続で近いときだけ暗転し、離れてから `2.5 秒` 連続で未検知なら解除します。
+  - **待機中は Web カメラ LED 消灯**: 画面 ON かつ YouTube（`youtube.tv` / `tvkids`）前面かつ再生中のみカメラを開きます（一時停止後 10 秒で解放）。
+- **ローカル LAN 監視ダッシュボード（`:8765`）**: 同じ Wi-Fi の PC / スマホのブラウザからリアルタイムログ（SSE）・状態確認・閾値ライブ調整・オンデマンド `640x480` デバッグ映像（顔枠＋`ratio`）を確認可能（通常時は JPEG 生成ゼロ負荷）。
 
-**tv-proximity** plugs into any spare USB webcam on an Android TV (tested on a budget **1 GB RAM** AQUA Android TV) and drops a non-interactive full-screen black overlay on top of YouTube whenever a child gets too close. As soon as they step back, the screen returns automatically.
-
-## Features
-
-- **Non-disruptive blackout overlay**: Uses `TYPE_APPLICATION_OVERLAY` with `FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCHABLE | FLAG_LAYOUT_IN_SCREEN` so background playback, audio, and remote control never stop.
-- **100% on-device face detection**: Runs Google ML Kit Face Detection locally on the TV with no cloud uploads. Firebase DataTransport components are stripped via `tools:node="remove"` in `AndroidManifest.xml`.
-- **Lightweight (~51 MB RAM on a 1 GB Android TV)**: Uses Camera2 API + `ImageReader` (`640x480` `YUV_420_888`), throttled to 1 frame every `700 ms`.
-- **Dynamic USB camera recovery**: Queries `CameraManager.cameraIdList` dynamically on each open and includes a 12-second stall watchdog to handle standby wakeups and changing USB camera IDs.
-- **Living-room smarts**:
-  - **Lower-face priority**: Prioritizes faces positioned lower in the frame (kids) and ignores taller adults standing behind.
-  - **Walk-past debounce**: Requires `1.2 s` continuous proximity to black out and `2.5 s` clear to release.
-  - **Webcam LED off when idle**: Only opens the camera when the TV screen is ON, YouTube (`youtube.tv` / `tvkids`) is in the foreground, and media is actively playing (10 s grace period on pause).
-- **LAN-only live dashboard (`:8765`)**: Inspect permissions, camera state, real-time SSE logs, tune thresholds live, and toggle an on-demand `640x480` debug preview with face boxes from any browser on your home Wi-Fi (zero JPEG encoding overhead when closed).
-
-## How It Works
+## 仕組み
 
 ```mermaid
 flowchart LR
-    Cam["USB Webcam (Camera2 Dynamic ID)"] -->|"640x480 YUV @ 700ms"| MLKit["Google ML Kit Face Detection (On-Device)"]
-    MLKit -->|"Lower-face width ratio"| Logic["Debounce (1.2s enter / 2.5s release)"]
-    Logic -->|"ratio >= threshold"| Overlay["Full-Screen Black Overlay (Non-blocking)"]
-    Logic -->|"Metrics & On-demand JPEG"| LAN["LAN-Only HTTP/SSE Dashboard (:8765)"]
+    Cam["USB Webカメラ (Camera2 動的ID)"] -->|"640x480 YUV @ 700ms"| MLKit["Google ML Kit 顔検出 (オンデバイス)"]
+    MLKit -->|"画面下側の顔横幅比率"| Logic["デバウンス (1.2秒で暗転 / 2.5秒で解除)"]
+    Logic -->|"ratio >= threshold"| Overlay["全画面黒オーバーレイ (再生・操作を妨げない)"]
+    Logic -->|"メトリクス & オンデマンドJPEG"| LAN["LAN限定 HTTP/SSE ダッシュボード (:8765)"]
 ```
 
-## Quick Start
+## プライバシーとセキュリティの注意
 
-### Prerequisites
+- **外部送信ゼロ**: 顔検出はオンデバイス完結で、Firebase DataTransport もマニフェストで無効化しています。
+- **自宅の信頼できるプライベート Wi-Fi 専用**: ローカル HTTP ダッシュボード（`:8765`）はプライベート IP / ループバック以外を `403` で拒否しますが、**同一 LAN 内からのアクセスには認証がありません**。公衆 Wi-Fi や共有ネットワークでは使用しないでください。
+- **完全オフライン版にしたい場合**: `LocalTelemetryServer` の起動を外し、`AndroidManifest.xml` で `INTERNET` / `ACCESS_NETWORK_STATE` に `tools:node="remove"` を付けると OS レベルで一切の通信を遮断できます。
+- **依存ライブラリ**: 本リポジトリのソースコードは MIT ライセンスですが、Google ML Kit Face Detection SDK の利用は Google の利用規約に従います。
 
-- Android TV with **USB Debugging** enabled (`Settings -> Device Preferences -> About -> click Build 7 times -> Developer options -> USB debugging`)
-- Any UVC-compatible USB webcam plugged into the TV
-- A PC (macOS / Linux / Windows) on the **same local Wi-Fi network**, with JDK 17, Android SDK (`compileSdk 35`), and `adb`
+## ビルド & Wi-Fi ADB デプロイ
 
-### 1. Build
+JDK 17 と Android SDK（`compileSdk 35`）が必要です。
 
 ```sh
 git clone https://github.com/nihei1206/tv-proximity.git
 cd tv-proximity
 
-# Optional: if you use mise (https://mise.jdx.dev)
+# mise 利用時（任意）
 mise trust mise.toml && mise install
 
-export ANDROID_HOME="$HOME/Library/Android/sdk" # adjust for your OS
+export ANDROID_HOME="$HOME/Library/Android/sdk"
 ./gradlew assembleDebug
 ```
 
-Output APK: `app/build/outputs/apk/debug/app-debug.apk`
-
-### 2. Sideload & Grant Permissions via Wi-Fi ADB
-
-Replace `<TV_IP>` with your Android TV's local IP address:
+`<TV_IP>` をテレビの IP アドレスに置き換えてインストールします：
 
 ```sh
 adb connect <TV_IP>:5555
@@ -88,43 +79,22 @@ adb shell appops set com.example.tvproximity GET_USAGE_STATS allow
 adb shell am start -n com.example.tvproximity/.MainActivity
 ```
 
-### 3. Open the Live Dashboard & Tune
+## ローカル LAN リアルタイムログ & 診断ダッシュボード
 
-Open `http://<TV_IP>:8765/` in a browser on the same Wi-Fi network:
+- **ブラウザ UI**: `http://<TV_IP>:8765/`（「デバッグ映像: ON」で `640x480` 映像＋顔枠表示、閾値ライブ変更）
+- **SSE リアルタイムログ**: `curl -N http://<TV_IP>:8765/events | tee proximity-live.log`
+- **診断状態 JSON**: `curl -s http://<TV_IP>:8765/status | jq .`
+- **直近ログ（NDJSON）**: `curl -s "http://<TV_IP>:8765/logs?format=ndjson" -o proximity-logs.ndjson`
 
-- **Dashboard UI**: `http://<TV_IP>:8765/` (toggle debug preview with face boxes, adjust `threshold`, test with `YouTube-only` / `Playback-only` off)
-- **Live SSE log stream**: `curl -N http://<TV_IP>:8765/events`
-- **Status snapshot JSON**: `curl -s http://<TV_IP>:8765/status | jq .`
-- **Download recent logs (NDJSON)**: `curl -s "http://<TV_IP>:8765/logs?format=ndjson" -o proximity-logs.ndjson`
+## トラブルシューティング
 
-You can also override the threshold via ADB intent extra:
+- **`WAIT_CAMERA_DEVICE`（カメラ 0 台）のまま USB 抜き差しでも戻らない場合**:  
+  低スペック Android TV（MediaTek 外部カメラ HAL 等）ではスリープ復帰や接触不良の連続で OS 側のカメラサービスが固まることがあります。`adb reboot` または TV の設定から再起動すると復帰します。
 
-```sh
-adb shell am start -n com.example.tvproximity/.MainActivity --ef threshold 0.08
-```
+## AI エージェント向け再現プロンプト
 
-## Privacy & Security
-
-- **No outbound internet traffic**: All face detection runs on-device, and ML Kit's Firebase DataTransport upload components are stripped in `AndroidManifest.xml`.
-- **Trusted home Wi-Fi only**: The built-in HTTP server (`:8765`) rejects non-private / non-loopback IPs with `403 Forbidden`, but **does not require authentication on the same LAN**. Do not use on public or untrusted shared networks.
-- **Want strict 100% offline mode?** Remove `LocalTelemetryServer` startup and add `tools:node="remove"` to `INTERNET` and `ACCESS_NETWORK_STATE` in `AndroidManifest.xml`.
-- **Third-party terms**: This repository is licensed under MIT, while Google ML Kit Face Detection is subject to the Google ML Kit Terms of Service.
-
-## Troubleshooting
-
-- **Camera stays at `WAIT_CAMERA_DEVICE` (`Number of camera devices: 0`) even after replugging the webcam**:  
-  Some budget Android TVs (e.g., MediaTek external camera HAL) can freeze after standby or repeated USB disconnects. Run `adb reboot` (or restart the TV from Settings) to reset the OS camera HAL.
-- **No face detected / threshold feels off**:  
-  Optimal face-width ratio (`0.05`–`0.08`) depends on room distance, camera FOV, and child height. Open `http://<TV_IP>:8765/`, enable the debug preview, and tune the threshold live.
-
-## AI Coding Agent Prompt
-
-Want an AI coding agent (Claude Code, Cursor, Orca, Antigravity, etc.) to customize this for your own TV or add apps like Netflix? See [docs/distribution-prompt.md](docs/distribution-prompt.md).
-
-## Contributing
-
-Contributions, bug reports, and device compatibility notes are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md).
+AI コーディングエージェントで自宅向けにカスタマイズしたい場合は [docs/distribution-prompt.md](docs/distribution-prompt.md) を参照してください。
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT License — 詳細は [LICENSE](LICENSE) を参照してください。
