@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV Proximity</string>
+    <string name="notification_channel_name">TV Proximity Monitor</string>
+    <string name="notification_title">TV 近づきすぎ監視中</string>
+    <string name="notification_text">USBカメラで画面との距離を監視しています</string>
+</resources>

@@ -1,0 +1,9 @@
+{
+  "name": "tv-proximity",
+  "description": "Android TV向けUSBカメラ近づきすぎ防止・画面暗転アプリ",
+  "visibility": "public-oss",
+  "auth": "none",
+  "dataClassification": "local-ephemeral-camera-frames",
+  "securityReview": "pending",
+  "notes": "オンデバイスML Kit完結（640x480）。外部送信ゼロ（Firebase DataTransport遮断済み）。診断・調整用にローカルLAN限定のHTTPダッシュボード（port 8765、リアルタイムログ＋オンデマンドデバッグ映像）を内蔵。個人用サイドロード配布。"
+}
