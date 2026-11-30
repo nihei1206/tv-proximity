@@ -86,6 +86,18 @@ adb shell am start -n com.example.tvproximity/.MainActivity
 - **診断状態 JSON**: `curl -s http://<TV_IP>:8765/status | jq .`
 - **直近ログ（NDJSON）**: `curl -s "http://<TV_IP>:8765/logs?format=ndjson" -o proximity-logs.ndjson`
 
+## 常時稼働 Mac / サーバーからの自動復旧＆イベントトリガー
+
+常時稼働している Mac / Linux サーバーから [scripts/tv-watchdog.mjs](scripts/tv-watchdog.mjs) を動かしておくと、以下を自動化できます：
+
+- `http://<TV_IP>:8765/status` を定期監視し、状態変化・カメラ 0 台・暗転イベントを JSONL ログへ記録
+- Android TV の外部カメラ Lazy HAL が 0 台でフリーズした場合、**YouTube 非視聴時（画面 OFF やスクリーンセーバー中）のみ** 自動で `adb reboot` を実行して自己修復
+- 環境変数 `TV_ON_EVENT_CMD` を設定すると、イベント発生時（`camera_zero_detected`, `auto_reboot_triggered`, `camera_recovered`, `blackout_started` 等）に任意の通知スクリプトや Webhook を実行可能
+
+```sh
+TV_IP=<TV_IP> node scripts/tv-watchdog.mjs
+```
+
 ## トラブルシューティング
 
 - **`WAIT_CAMERA_DEVICE`（カメラ 0 台）のまま USB 抜き差しでも戻らない場合**:  

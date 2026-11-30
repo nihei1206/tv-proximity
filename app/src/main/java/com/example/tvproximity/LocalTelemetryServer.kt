@@ -526,6 +526,19 @@ class LocalTelemetryServer(
                   color: var(--muted);
                   font-size: 12px;
                 }
+                .alert-banner {
+                  display: none;
+                  background: rgba(185, 28, 28, 0.22);
+                  border: 1px solid var(--err);
+                  color: #fecaca;
+                  border-radius: 10px;
+                  padding: 10px 14px;
+                  margin-bottom: 14px;
+                  font-size: 13px;
+                }
+                .alert-banner.visible {
+                  display: block;
+                }
                 button, input[type="number"] {
                   background: #0b1220;
                   color: var(--text);
@@ -567,6 +580,8 @@ class LocalTelemetryServer(
                   <span id="blackoutBadge" class="badge">-</span>
                 </div>
               </header>
+
+              <div id="cameraAlert" class="alert-banner"></div>
 
               <div class="grid">
                 <div class="card">
@@ -750,7 +765,16 @@ class LocalTelemetryServer(
                   $("vReason").textContent = s.idleReason || "ACTIVE";
 
                   $("vCamBound").textContent = (s.isCameraBound ? "BOUND" : (s.cameraBindInFlight ? "BINDING..." : "UNBOUND")) + (s.cameraState ? ` (${'$'}{s.cameraState})` : "");
-                  $("vCamIds").textContent = (s.cameraManagerIds && s.cameraManagerIds.length) ? s.cameraManagerIds.join(",") : "none";
+                  const camIds = Array.isArray(s.cameraManagerIds) ? s.cameraManagerIds : [];
+                  $("vCamIds").textContent = camIds.length ? camIds.join(",") : "none";
+                  const alertEl = $("cameraAlert");
+                  if (camIds.length === 0) {
+                    alertEl.textContent = "⚠ カメラが 0 台として検出されています（USB 未接続、または Android TV の外部カメラ Lazy HAL フリーズの可能性）。抜き差しで戻らない場合は TV を再起動してください。";
+                    alertEl.className = "alert-banner visible";
+                  } else {
+                    alertEl.textContent = "";
+                    alertEl.className = "alert-banner";
+                  }
                   $("vFaces").textContent = `${'$'}{s.lastFacesCount ?? 0} / ${'$'}{s.lastTargetsCount ?? 0}`;
                   $("vRatio").textContent = `${'$'}{Number(s.lastRatio ?? 0).toFixed(3)} / ${'$'}{Number(s.threshold ?? 0).toFixed(2)}`;
 
