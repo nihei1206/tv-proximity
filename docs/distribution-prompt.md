@@ -41,6 +41,7 @@ Android TV（メモリ1GB程度の低スペック機想定）に USB Web カメ�
      - Camera2 の全操作（`cameraIdList`、`registerAvailabilityCallback`、`openCamera`、`createCaptureSession`、`ImageReader`）は **専用の `HandlerThread`（バックグラウンド）で実行し、メインスレッドを絶対にブロックしない**（低スペック TV ではスリープ復帰直後に `cameraserver` が遅延することがある）。
      - **`AvailabilityCallback.onCameraUnavailable` で自カメラを閉じてはいけない**: Android OS は **自分自身が `openCamera()` した瞬間にも `onCameraUnavailable` を発火する** ため、ここで閉じると「開く→即閉じる」の無限ループになる。本当の切断・エラーは `CameraDevice.StateCallback.onDisconnected` / `onError` で処理してクリーンアップ・再接続する。
      - **0 台待機 & フレーム途絶ウォッチドッグ**: `cameraIdList` が空のときは `WAIT_CAMERA_DEVICE` として待機し、`onCameraAvailable` または 2 秒ポーリングで復帰を検知したら自動で開き直す。また、カメラを開いてから 12 秒以上フレームが来ない場合も自動で `close` → 動的再オープンを試みる。
+     - **Android 11+ `BootReceiver` の `CAMERA_DISABLED`（`error=3`）対策（必須）**: Android 11 以降では `BootReceiver` からバックグラウンドでカメラ FGS を直接起動すると `allowWhileInUsePermissionInFgs=false` となり `CAMERA_DISABLED by policy` でカメラが開けない。`SYSTEM_ALERT_WINDOW` 許可時は `BootReceiver` から透明 `MainActivity`（`FLAG_ACTIVITY_NEW_TASK`）経由で起動し、さらに実行中に `CAMERA_DISABLED` / `error=3` を検知した場合もクールダウン付きで透明 `MainActivity` を起動して自動復旧する。
 2. **低スペック TV 向けの負荷対策**
    - 解析解像度は `320x240` または `640x480` に制限する。
    - 毎フレーム解析せず **700ms に 1 回** に間引いて ML Kit へ渡す（それ以外のフレームは即座に `image.close()` する）。
@@ -57,7 +58,7 @@ Android TV（メモリ1GB程度の低スペック機想定）に USB Web カメ�
    - **モード B（ローカル LAN 監視ダッシュボード・希望時）**:
      - TV 画面右上のデバッグ小窓は出さず、代わりに TV 内に軽量な `ServerSocket` ベースの **ローカル HTTP サーバー（ポート `8765`）** を内蔵する。
      - **LAN 限定ガード**: 接続元 `InetAddress` がプライベート IP（RFC1918 / ULA）またはループバック以外なら `403 Forbidden` で即切断する。
-     - `GET /`（ブラウザダッシュボード）、`GET /events`（SSE リアルタイムログ、有界キューで非同期配信しカメラ処理スレッドをブロックしない）、`GET /status`（診断 JSON）、`GET /logs`（直近 500 件 / `?format=ndjson`）、`POST /config`（`threshold` / `youtubeOnly` / `requirePlayback` / `reevaluate` のライブ切替）、`GET /debug/frame.jpg`（オンデマンド最新フレーム JPEG）。
+     - `GET /`（ブラウザダッシュボード：家族向けの簡易操作モード［言語切替・状態表示・再起動して直すボタン・カメラ確認・距離プリセット］をメインにし、詳細ステータス・SSE ログ・NDJSON 保存・カメラ再認識は `Dev` ボタンで折りたたむ）、`GET /events`（SSE リアルタイムログ、有界キューで非同期配信しカメラ処理スレッドをブロックしない）、`GET /status`（診断 JSON）、`GET /logs`（直近 500 件 / `?format=ndjson`）、`POST /config`（`threshold` / `youtubeOnly` / `requirePlayback` / `action=reconnect_camera|restart_service|reevaluate` のライブ反映）、`GET /debug/frame.jpg`（オンデマンド最新フレーム JPEG）。
      - **オンデマンド映像配信**: ダッシュボードで「デバッグ映像: ON」にしている間（直近数秒以内に `/debug/frame.jpg` がリクエストされた間）だけオンメモリで JPEG 生成し、ブラウザの `<canvas>` に顔枠＋`ratio` を重ねて表示する。通常時は JPEG 生成ゼロ負荷・ディスク保存なし。
      - **ML Kit 外部テレメトリ遮断（必須）**: `INTERNET` 権限を有効にすると ML Kit 同梱の Firebase DataTransport が裏で `firebaselogging.googleapis.com` へログ送信しようとするため、`AndroidManifest.xml` で以下を `tools:node="remove"` して外部送信を完全に無効化する：
        - `com.google.android.datatransport.runtime.backends.TransportBackendDiscovery`
