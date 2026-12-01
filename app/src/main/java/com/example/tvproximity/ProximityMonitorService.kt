@@ -21,6 +21,7 @@ import android.graphics.Matrix
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.YuvImage
+import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
@@ -131,6 +132,8 @@ class ProximityMonitorService : LifecycleService() {
     private var lastIdleReason: String = "INIT"
     @Volatile
     private var lastCameraError: String? = null
+    @Volatile
+    private var lastPolicyRecoveryElapsedMs: Long = 0L
     @Volatile
     private var cachedCameraIds: List<String> = emptyList()
     @Volatile
@@ -356,6 +359,24 @@ class ProximityMonitorService : LifecycleService() {
             requirePlayback = enabled
             changes.add("requirePlayback=$enabled")
         }
+        when (params["action"]) {
+            "reconnect_camera" -> {
+                recordLog("I", "config", "Remote action: reconnect_camera")
+                lastCameraError = null
+                closeCameraAndResetOverlay()
+                refreshCameraIdListAsync()
+                mainHandler.postDelayed({ evaluateMonitoringState() }, 400L)
+                return buildStatusSnapshot()
+            }
+            "restart_service" -> {
+                recordLog("I", "config", "Remote action: restart_service (refresh foreground camera access)")
+                lastCameraError = null
+                closeCameraAndResetOverlay()
+                refreshCameraIdListAsync()
+                triggerForegroundPermissionRefresh("remote_restart_service")
+                return buildStatusSnapshot()
+            }
+        }
         if (changes.isNotEmpty() || params["action"] == "reevaluate") {
             recordLog(
                 "I",
@@ -367,6 +388,33 @@ class ProximityMonitorService : LifecycleService() {
             mainHandler.post { evaluateMonitoringState() }
         }
         return buildStatusSnapshot()
+    }
+
+    private fun triggerForegroundPermissionRefresh(reason: String) {
+        if (!Settings.canDrawOverlays(this)) {
+            recordLog("W", "recovery", "Cannot auto-refresh foreground access ($reason): SYSTEM_ALERT_WINDOW not granted")
+            return
+        }
+        mainHandler.post {
+            runCatching {
+                val intent = Intent(this, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                }
+                startActivity(intent)
+                recordLog("I", "recovery", "Launched transparent MainActivity to refresh camera FGS access ($reason)")
+            }.onFailure { e ->
+                recordLog("E", "recovery", "Failed to launch MainActivity for recovery ($reason)", throwable = e)
+            }
+        }
+    }
+
+    private fun maybeRecoverCameraPolicyError(reason: String) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastPolicyRecoveryElapsedMs < POLICY_RECOVERY_COOLDOWN_MS) {
+            return
+        }
+        lastPolicyRecoveryElapsedMs = now
+        triggerForegroundPermissionRefresh(reason)
     }
 
     private fun hasCameraPermission(): Boolean {
@@ -697,10 +745,23 @@ class ProximityMonitorService : LifecycleService() {
                             lastCameraError = "Camera2 error=$error (id=${camera.id})"
                             runCatching { camera.close() }
                             closeCameraInternal()
+                            if (error == CameraDevice.StateCallback.ERROR_CAMERA_DISABLED) {
+                                maybeRecoverCameraPolicyError("camera_error_3_disabled")
+                            }
                         }
                     },
                     cameraHandler
                 )
+            } catch (e: CameraAccessException) {
+                cameraOpenInFlight.set(false)
+                cameraOpenStartElapsedMs = 0L
+                lastCameraStateLabel = "ERROR"
+                lastCameraError = "CameraAccessException(${e.reason}): ${e.message}"
+                recordLog("E", "camera", "Failed to open Camera2", throwable = e)
+                telemetryServer?.publishStatusSnapshot()
+                if (e.reason == CameraAccessException.CAMERA_DISABLED) {
+                    maybeRecoverCameraPolicyError("camera_access_disabled_by_policy")
+                }
             } catch (e: Exception) {
                 cameraOpenInFlight.set(false)
                 cameraOpenStartElapsedMs = 0L
@@ -1093,6 +1154,7 @@ class ProximityMonitorService : LifecycleService() {
         private const val PLAYBACK_IDLE_GRACE_MS = 10_000L
         private const val CAMERA_OPEN_TIMEOUT_MS = 12_000L
         private const val CAMERA_STALL_TIMEOUT_MS = 12_000L
+        private const val POLICY_RECOVERY_COOLDOWN_MS = 15_000L
         private const val INITIAL_USAGE_LOOKBACK_MS = 6L * 60L * 60L * 1000L
 
         private val YOUTUBE_PACKAGES = setOf(

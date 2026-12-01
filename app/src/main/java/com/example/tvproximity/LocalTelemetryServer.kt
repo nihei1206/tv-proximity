@@ -434,13 +434,14 @@ class LocalTelemetryServer(
             <head>
               <meta charset="utf-8" />
               <meta name="viewport" content="width=device-width, initial-scale=1" />
-              <title>TV Proximity Live Monitor</title>
+              <title>TV Proximity</title>
               <style>
                 :root {
                   --bg: #0f172a;
                   --card: #1e293b;
+                  --card-soft: #162033;
                   --border: #334155;
-                  --text: #e2e8f0;
+                  --text: #f1f5f9;
                   --muted: #94a3b8;
                   --ok: #22c55e;
                   --warn: #f59e0b;
@@ -454,64 +455,143 @@ class LocalTelemetryServer(
                   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
                   background: var(--bg);
                   color: var(--text);
-                  font-size: 14px;
+                  font-size: 15px;
+                  max-width: 760px;
+                  margin-left: auto;
+                  margin-right: auto;
                 }
                 header {
                   display: flex;
                   justify-content: space-between;
                   align-items: center;
-                  flex-wrap: wrap;
                   gap: 8px;
                   margin-bottom: 14px;
                 }
                 h1 { margin: 0; font-size: 18px; }
-                .badge {
-                  display: inline-block;
-                  padding: 3px 10px;
+                .top-actions {
+                  display: flex;
+                  gap: 6px;
+                  align-items: center;
+                }
+                .pill-btn {
+                  background: var(--card);
+                  color: var(--text);
+                  border: 1px solid var(--border);
                   border-radius: 999px;
+                  padding: 5px 11px;
                   font-size: 12px;
-                  font-weight: 600;
+                  cursor: pointer;
+                }
+                .pill-btn.active {
+                  background: #0c4a6e;
+                  border-color: var(--accent);
+                }
+                .hero-card {
                   background: var(--card);
                   border: 1px solid var(--border);
-                }
-                .badge.ok { color: var(--ok); border-color: var(--ok); }
-                .badge.warn { color: var(--warn); border-color: var(--warn); }
-                .badge.err { color: var(--err); border-color: var(--err); }
-                .grid {
-                  display: grid;
-                  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-                  gap: 10px;
+                  border-radius: 16px;
+                  padding: 18px;
                   margin-bottom: 14px;
+                  text-align: center;
                 }
+                .hero-status {
+                  font-size: 22px;
+                  font-weight: 700;
+                  margin-bottom: 6px;
+                }
+                .hero-status.ok { color: var(--ok); }
+                .hero-status.warn { color: var(--warn); }
+                .hero-status.err { color: var(--err); }
+                .hero-sub {
+                  color: var(--muted);
+                  font-size: 13px;
+                }
+                .alert-banner {
+                  display: none;
+                  background: rgba(185, 28, 28, 0.22);
+                  border: 1px solid var(--err);
+                  color: #fecaca;
+                  border-radius: 12px;
+                  padding: 12px 14px;
+                  margin-bottom: 14px;
+                  font-size: 13px;
+                  line-height: 1.5;
+                }
+                .alert-banner.visible { display: block; }
                 .card {
                   background: var(--card);
                   border: 1px solid var(--border);
-                  border-radius: 10px;
-                  padding: 12px;
+                  border-radius: 14px;
+                  padding: 14px;
+                  margin-bottom: 14px;
                 }
                 .card h2 {
-                  margin: 0 0 8px 0;
-                  font-size: 12px;
-                  text-transform: uppercase;
-                  letter-spacing: 0.05em;
+                  margin: 0 0 10px 0;
+                  font-size: 13px;
                   color: var(--muted);
+                  font-weight: 600;
                 }
-                .kv { display: flex; justify-content: space-between; margin: 4px 0; gap: 8px; }
-                .kv .v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; text-align: right; }
-                .controls {
-                  display: flex;
-                  flex-wrap: wrap;
+                .big-actions {
+                  display: grid;
+                  grid-template-columns: 1fr 1fr;
                   gap: 10px;
-                  align-items: center;
                   margin-bottom: 14px;
                 }
-                .preview-wrap {
-                  display: none;
-                  margin-bottom: 14px;
+                .big-btn {
+                  background: var(--card);
+                  color: var(--text);
+                  border: 1px solid var(--border);
+                  border-radius: 14px;
+                  padding: 14px 12px;
+                  font-size: 15px;
+                  font-weight: 600;
+                  cursor: pointer;
+                  text-align: center;
                 }
-                .preview-wrap.visible {
+                .big-btn:hover { border-color: var(--accent); }
+                .big-btn.active {
+                  background: #0c4a6e;
+                  border-color: var(--accent);
+                }
+                .big-btn.primary {
+                  background: #14532d;
+                  border-color: var(--ok);
+                }
+                .big-btn .sub {
                   display: block;
+                  font-size: 11px;
+                  font-weight: 400;
+                  color: var(--muted);
+                  margin-top: 4px;
                 }
+                .presets {
+                  display: grid;
+                  grid-template-columns: repeat(3, 1fr);
+                  gap: 8px;
+                }
+                .preset-btn {
+                  background: var(--card-soft);
+                  color: var(--text);
+                  border: 1px solid var(--border);
+                  border-radius: 10px;
+                  padding: 10px 8px;
+                  font-size: 13px;
+                  font-weight: 600;
+                  cursor: pointer;
+                }
+                .preset-btn.active {
+                  background: #0c4a6e;
+                  border-color: var(--accent);
+                }
+                .preset-btn .val {
+                  display: block;
+                  font-size: 11px;
+                  font-weight: 400;
+                  color: var(--muted);
+                  margin-top: 2px;
+                }
+                .preview-wrap { display: none; }
+                .preview-wrap.visible { display: block; }
                 #previewCanvas {
                   width: 100%;
                   max-width: 640px;
@@ -520,43 +600,56 @@ class LocalTelemetryServer(
                   border: 1px solid var(--border);
                   border-radius: 10px;
                   display: block;
+                  margin: 0 auto;
                 }
                 .preview-meta {
-                  margin-top: 6px;
+                  margin-top: 8px;
                   color: var(--muted);
                   font-size: 12px;
+                  text-align: center;
                 }
-                .alert-banner {
+                .toast {
                   display: none;
-                  background: rgba(185, 28, 28, 0.22);
-                  border: 1px solid var(--err);
-                  color: #fecaca;
-                  border-radius: 10px;
-                  padding: 10px 14px;
-                  margin-bottom: 14px;
+                  text-align: center;
                   font-size: 13px;
+                  color: var(--ok);
+                  margin-bottom: 10px;
                 }
-                .alert-banner.visible {
-                  display: block;
+                .toast.visible { display: block; }
+
+                /* Dev mode (hidden by default) */
+                #devPanel { display: none; margin-top: 18px; border-top: 1px dashed var(--border); padding-top: 14px; }
+                #devPanel.visible { display: block; }
+                .grid {
+                  display: grid;
+                  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+                  gap: 10px;
+                  margin-bottom: 12px;
                 }
-                button, input[type="number"] {
+                .kv { display: flex; justify-content: space-between; margin: 4px 0; gap: 8px; font-size: 13px; }
+                .kv .v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; text-align: right; }
+                .dev-controls {
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 8px;
+                  align-items: center;
+                }
+                .dev-controls button, .dev-controls input[type="number"] {
                   background: #0b1220;
                   color: var(--text);
                   border: 1px solid var(--border);
                   border-radius: 8px;
-                  padding: 6px 12px;
-                  font-size: 13px;
+                  padding: 6px 10px;
+                  font-size: 12px;
+                  cursor: pointer;
                 }
-                button { cursor: pointer; }
-                button:hover { border-color: var(--accent); }
-                button.active { background: #0c4a6e; border-color: var(--accent); }
-                label.inline { display: inline-flex; align-items: center; gap: 6px; }
+                .dev-controls button.active { background: #0c4a6e; border-color: var(--accent); }
                 #logBox {
                   background: #020617;
                   border: 1px solid var(--border);
                   border-radius: 10px;
                   padding: 10px;
-                  height: 52vh;
+                  height: 42vh;
                   overflow-y: auto;
                   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
                   font-size: 12px;
@@ -569,97 +662,220 @@ class LocalTelemetryServer(
                 .lvl-D { color: #cbd5e1; }
                 .ts { color: #64748b; margin-right: 6px; }
                 .type { color: #a78bfa; margin-right: 6px; }
+                label.inline { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
               </style>
             </head>
             <body>
               <header>
-                <h1>TV Proximity Live Monitor (LAN)</h1>
-                <div>
-                  <span id="connBadge" class="badge warn">接続中...</span>
-                  <span id="monitorBadge" class="badge">-</span>
-                  <span id="blackoutBadge" class="badge">-</span>
+                <h1 id="tTitle">テレビ見守り / Bảo vệ mắt TV</h1>
+                <div class="top-actions">
+                  <button id="btnLangJa" class="pill-btn">日本語</button>
+                  <button id="btnLangVi" class="pill-btn">Tiếng Việt</button>
+                  <button id="btnToggleDev" class="pill-btn">Dev</button>
                 </div>
               </header>
 
-              <div id="cameraAlert" class="alert-banner"></div>
-
-              <div class="grid">
-                <div class="card">
-                  <h2>権限 & システム</h2>
-                  <div class="kv"><span>CAMERA</span><span id="vPermCam" class="v">-</span></div>
-                  <div class="kv"><span>OVERLAY</span><span id="vPermOverlay" class="v">-</span></div>
-                  <div class="kv"><span>USAGE_STATS</span><span id="vPermUsage" class="v">-</span></div>
-                  <div class="kv"><span>Uptime</span><span id="vUptime" class="v">-</span></div>
-                </div>
-                <div class="card">
-                  <h2>稼働条件</h2>
-                  <div class="kv"><span>Screen ON</span><span id="vScreen" class="v">-</span></div>
-                  <div class="kv"><span>Foreground</span><span id="vFg" class="v">-</span></div>
-                  <div class="kv"><span>Playing</span><span id="vPlaying" class="v">-</span></div>
-                  <div class="kv"><span>Reason</span><span id="vReason" class="v">-</span></div>
-                </div>
-                <div class="card">
-                  <h2>カメラ & 顔検出</h2>
-                  <div class="kv"><span>Camera Bound</span><span id="vCamBound" class="v">-</span></div>
-                  <div class="kv"><span>Camera IDs</span><span id="vCamIds" class="v">-</span></div>
-                  <div class="kv"><span>Faces / Targets</span><span id="vFaces" class="v">-</span></div>
-                  <div class="kv"><span>Ratio / Threshold</span><span id="vRatio" class="v">-</span></div>
-                </div>
-                <div class="card">
-                  <h2>エラー / 最終解析</h2>
-                  <div class="kv"><span>Last Analyzed</span><span id="vLastAnalyzed" class="v">-</span></div>
-                  <div class="kv"><span>Camera Error</span><span id="vCamErr" class="v">-</span></div>
-                  <div class="kv"><span>SSE Clients</span><span id="vClients" class="v">-</span></div>
-                </div>
+              <div class="hero-card">
+                <div id="heroStatus" class="hero-status warn">...</div>
+                <div id="heroSub" class="hero-sub">...</div>
               </div>
 
-              <div class="card controls">
-                <label class="inline">
-                  閾値:
-                  <input id="inThreshold" type="number" step="0.01" min="0.03" max="0.95" value="0.06" style="width:80px" />
-                </label>
-                <button id="btnApplyThreshold">閾値適用</button>
-                <button id="btnDebugPreview">デバッグ映像: OFF</button>
-                <button id="btnYoutubeOnly">YouTube限定: ON</button>
-                <button id="btnRequirePlayback">再生中のみ: ON</button>
-                <button id="btnReeval">今すぐ再評価</button>
-                <button id="btnDownload">NDJSON保存</button>
-                <button id="btnClear">ログ消去</button>
-                <label class="inline">
-                  <input id="chkAutoScroll" type="checkbox" checked /> 自動スクロール
-                </label>
+              <div id="cameraAlert" class="alert-banner"></div>
+              <div id="toastMsg" class="toast"></div>
+
+              <div class="big-actions">
+                <button id="btnRestartSimple" class="big-btn primary">
+                  <span id="tBtnRestart">🔄 再起動して直す</span>
+                  <span id="tBtnRestartSub" class="sub">動かないときに押す</span>
+                </button>
+                <button id="btnDebugPreview" class="big-btn">
+                  <span id="tBtnPreview">📷 カメラ確認: OFF</span>
+                  <span id="tBtnPreviewSub" class="sub">映り方を見る</span>
+                </button>
+              </div>
+
+              <div class="card">
+                <h2 id="tDistTitle">📏 暗転する距離（今の設定: 0.06）</h2>
+                <div class="presets">
+                  <button class="preset-btn" data-th="0.05" id="btnPresetFar">
+                    <span id="tFar">遠めで暗転</span>
+                    <span class="val">0.05</span>
+                  </button>
+                  <button class="preset-btn" data-th="0.06" id="btnPresetNormal">
+                    <span id="tNormal">ふつう</span>
+                    <span class="val">0.06</span>
+                  </button>
+                  <button class="preset-btn" data-th="0.08" id="btnPresetNear">
+                    <span id="tNear">近めで暗転</span>
+                    <span class="val">0.08</span>
+                  </button>
+                </div>
               </div>
 
               <div id="previewWrap" class="card preview-wrap">
-                <h2>デバッグ映像（ダッシュボード専用・LAN内のみ）</h2>
+                <h2 id="tPreviewTitle">カメラ映像（LAN内のみ）</h2>
                 <canvas id="previewCanvas" width="640" height="480"></canvas>
-                <div id="previewMeta" class="preview-meta">待機中...</div>
+                <div id="previewMeta" class="preview-meta">...</div>
               </div>
 
-              <div id="logBox"></div>
+              <div id="devPanel">
+                <div class="grid">
+                  <div class="card">
+                    <h2>Permissions & System</h2>
+                    <div class="kv"><span>CAMERA</span><span id="vPermCam" class="v">-</span></div>
+                    <div class="kv"><span>OVERLAY</span><span id="vPermOverlay" class="v">-</span></div>
+                    <div class="kv"><span>USAGE_STATS</span><span id="vPermUsage" class="v">-</span></div>
+                    <div class="kv"><span>Uptime / SSE</span><span id="vUptime" class="v">-</span></div>
+                  </div>
+                  <div class="card">
+                    <h2>Conditions</h2>
+                    <div class="kv"><span>Screen ON</span><span id="vScreen" class="v">-</span></div>
+                    <div class="kv"><span>Foreground</span><span id="vFg" class="v">-</span></div>
+                    <div class="kv"><span>Playing</span><span id="vPlaying" class="v">-</span></div>
+                    <div class="kv"><span>Reason</span><span id="vReason" class="v">-</span></div>
+                  </div>
+                  <div class="card">
+                    <h2>Camera & Detection</h2>
+                    <div class="kv"><span>State</span><span id="vCamBound" class="v">-</span></div>
+                    <div class="kv"><span>Camera IDs</span><span id="vCamIds" class="v">-</span></div>
+                    <div class="kv"><span>Faces / Targets</span><span id="vFaces" class="v">-</span></div>
+                    <div class="kv"><span>Ratio / Threshold</span><span id="vRatio" class="v">-</span></div>
+                    <div class="kv"><span>Last Analyzed</span><span id="vLastAnalyzed" class="v">-</span></div>
+                    <div class="kv"><span>Error</span><span id="vCamErr" class="v">-</span></div>
+                  </div>
+                </div>
+
+                <div class="card dev-controls">
+                  <label class="inline">
+                    threshold:
+                    <input id="inThreshold" type="number" step="0.01" min="0.03" max="0.95" value="0.06" style="width:74px" />
+                  </label>
+                  <button id="btnApplyThreshold">適用</button>
+                  <button id="btnYoutubeOnly">YouTube限定: ON</button>
+                  <button id="btnRequirePlayback">再生中のみ: ON</button>
+                  <button id="btnReconnectCam">カメラ再認識</button>
+                  <button id="btnReeval">再評価</button>
+                  <button id="btnDownload">NDJSON保存</button>
+                  <button id="btnClear">ログ消去</button>
+                  <label class="inline">
+                    <input id="chkAutoScroll" type="checkbox" checked /> 自動スクロール
+                  </label>
+                  <span id="connBadge" class="pill-btn">...</span>
+                </div>
+
+                <div id="logBox"></div>
+              </div>
 
               <script>
                 const $ = (id) => document.getElementById(id);
-                const logBox = $("logBox");
-                const previewWrap = $("previewWrap");
-                const previewCanvas = $("previewCanvas");
-                const previewCtx = previewCanvas.getContext("2d");
-                const previewMeta = $("previewMeta");
+                const I18N = {
+                  ja: {
+                    title: "テレビ見守り",
+                    btnRestart: "🔄 再起動して直す",
+                    btnRestartSub: "動かないときに押す",
+                    btnPreviewOff: "📷 カメラ確認: OFF",
+                    btnPreviewOn: "📷 カメラ確認: ON",
+                    btnPreviewSub: "映り方・距離を見る",
+                    distTitle: (th) => `📏 暗転する距離（現在: ${'$'}{th}）`,
+                    far: "遠めで暗転",
+                    normal: "ふつう",
+                    near: "近めで暗転",
+                    previewTitle: "カメラ映像（自宅Wi-Fi内のみ）",
+                    statusDark: "🔴 近すぎます（画面を暗転中）",
+                    statusActive: "🟢 見守り中（YouTube再生中）",
+                    statusIdle: "🟡 待機中（YouTube再生で自動ON）",
+                    statusErr: "⚠️ カメラが止まっています",
+                    subActive: (faces, ratio, th) => `検出した顔: ${'$'}{faces}人 / 距離スコア ${'$'}{ratio}（基準 ${'$'}{th}）`,
+                    subIdle: "YouTubeを再生すると自動で見守りが始まります",
+                    subErrZero: "カメラが見つかりません。USBを抜き差しするか、テレビを再起動してください。",
+                    subErrPolicy: "「再起動して直す」ボタンを押すとすぐ復旧します。",
+                    subErrOther: "「再起動して直す」ボタンを押してみてください。",
+                    alertZero: "⚠️ カメラが 0 台になっています。USBカメラを抜き差ししても戻らない場合は、テレビ本体を再起動してください。",
+                    alertPolicy: "⚠️ カメラ権限が一時停止しています。下の「🔄 再起動して直す」を押すと復旧します。",
+                    alertOther: (e) => "⚠️ エラー: " + e + "（「🔄 再起動して直す」を試してください）",
+                    toastRestart: "再起動コマンドを送りました（数秒で復旧します）",
+                    toastThreshold: (th) => `距離の基準を ${'$'}{th} に変更しました`,
+                    previewWait: "カメラ待機中（YouTube再生中に映像が出ます）"
+                  },
+                  vi: {
+                    title: "Bảo vệ mắt xem TV",
+                    btnRestart: "🔄 Khởi động lại",
+                    btnRestartSub: "Bấm khi không hoạt động",
+                    btnPreviewOff: "📷 Xem camera: TẮT",
+                    btnPreviewOn: "📷 Xem camera: BẬT",
+                    btnPreviewSub: "Kiểm tra góc & khoảng cách",
+                    distTitle: (th) => `📏 Khoảng cách làm tối (Hiện tại: ${'$'}{th})`,
+                    far: "Xa hơn",
+                    normal: "Bình thường",
+                    near: "Gần hơn",
+                    previewTitle: "Hình ảnh camera (chỉ trong Wi-Fi nhà)",
+                    statusDark: "🔴 Quá gần TV (Đang làm tối màn hình)",
+                    statusActive: "🟢 Đang theo dõi (Đang phát YouTube)",
+                    statusIdle: "🟡 Đang chờ (Tự bật khi xem YouTube)",
+                    statusErr: "⚠️ Camera đang gặp lỗi",
+                    subActive: (faces, ratio, th) => `Khuôn mặt: ${'$'}{faces} / Mức gần ${'$'}{ratio} (Ngưỡng ${'$'}{th})`,
+                    subIdle: "Tự động bật khi mở và phát video YouTube",
+                    subErrZero: "Không thấy camera. Hãy rút cắm lại USB hoặc khởi động lại TV.",
+                    subErrPolicy: "Hãy bấm nút "Khởi động lại" bên dưới để sửa ngay.",
+                    subErrOther: "Hãy thử bấm nút "Khởi động lại" bên dưới.",
+                    alertZero: "⚠️ Không nhận thấy camera USB (0 thiết bị). Nếu rút cắm lại không được, hãy khởi động lại TV.",
+                    alertPolicy: "⚠️ Quyền camera đang tạm dừng. Bấm "🔄 Khởi động lại" bên dưới để khôi phục ngay.",
+                    alertOther: (e) => "⚠️ Lỗi camera: " + e + " (Hãy bấm "🔄 Khởi động lại")",
+                    toastRestart: "Đã gửi lệnh khởi động lại (vui lòng đợi vài giây)",
+                    toastThreshold: (th) => `Đã đổi ngưỡng khoảng cách sang ${'$'}{th}`,
+                    previewWait: "Camera đang nghỉ (hình sẽ hiện khi phát YouTube)"
+                  }
+                };
+
+                let lang = localStorage.getItem("tvp_lang") || "ja";
+                if (!I18N[lang]) lang = "ja";
+                let devOpen = localStorage.getItem("tvp_dev") === "1";
                 let currentStatus = {};
                 let previewEnabled = false;
                 let latestBoxes = [];
                 let latestDetectText = "waiting...";
                 let frameFetchInFlight = false;
                 let previewTimer = null;
+                let toastTimer = null;
 
-                function setBadge(el, text, cls) {
-                  el.textContent = text;
-                  el.className = "badge " + (cls || "");
+                const logBox = $("logBox");
+                const previewWrap = $("previewWrap");
+                const previewCanvas = $("previewCanvas");
+                const previewCtx = previewCanvas.getContext("2d");
+                const previewMeta = $("previewMeta");
+
+                function t() { return I18N[lang]; }
+
+                function showToast(msg) {
+                  const el = $("toastMsg");
+                  el.textContent = msg;
+                  el.className = "toast visible";
+                  clearTimeout(toastTimer);
+                  toastTimer = setTimeout(() => { el.className = "toast"; }, 3500);
+                }
+
+                function applyLanguage() {
+                  const d = t();
+                  $("tTitle").textContent = d.title;
+                  $("tBtnRestart").textContent = d.btnRestart;
+                  $("tBtnRestartSub").textContent = d.btnRestartSub;
+                  $("tBtnPreview").textContent = previewEnabled ? d.btnPreviewOn : d.btnPreviewOff;
+                  $("tBtnPreviewSub").textContent = d.btnPreviewSub;
+                  $("tFar").textContent = d.far;
+                  $("tNormal").textContent = d.normal;
+                  $("tNear").textContent = d.near;
+                  $("tPreviewTitle").textContent = d.previewTitle;
+                  $("btnLangJa").className = "pill-btn" + (lang === "ja" ? " active" : "");
+                  $("btnLangVi").className = "pill-btn" + (lang === "vi" ? " active" : "");
+                  $("btnToggleDev").className = "pill-btn" + (devOpen ? " active" : "");
+                  $("devPanel").className = devOpen ? "visible" : "";
+                  renderStatus(currentStatus);
                 }
 
                 function updatePreviewToggleUi() {
-                  $("btnDebugPreview").textContent = "デバッグ映像: " + (previewEnabled ? "ON" : "OFF");
-                  $("btnDebugPreview").className = previewEnabled ? "active" : "";
+                  const d = t();
+                  $("tBtnPreview").textContent = previewEnabled ? d.btnPreviewOn : d.btnPreviewOff;
+                  $("btnDebugPreview").className = "big-btn" + (previewEnabled ? " active" : "");
                   previewWrap.className = "card preview-wrap" + (previewEnabled ? " visible" : "");
                 }
 
@@ -668,15 +884,8 @@ class LocalTelemetryServer(
                   const h = previewCanvas.height;
                   previewCtx.fillStyle = "#020617";
                   previewCtx.fillRect(0, 0, w, h);
-                  if (img) {
-                    previewCtx.drawImage(img, 0, 0, w, h);
-                  }
-                  const colors = {
-                    IGNORED: "#94a3b8",
-                    OK: "#22c55e",
-                    PENDING_DARK: "#facc15",
-                    DARK: "#ef4444"
-                  };
+                  if (img) previewCtx.drawImage(img, 0, 0, w, h);
+                  const colors = { IGNORED: "#94a3b8", OK: "#22c55e", PENDING_DARK: "#facc15", DARK: "#ef4444" };
                   for (const box of latestBoxes) {
                     const left = Math.max(0, Math.min(w, box.left * w));
                     const top = Math.max(0, Math.min(h, box.top * h));
@@ -686,7 +895,6 @@ class LocalTelemetryServer(
                     previewCtx.strokeStyle = color;
                     previewCtx.lineWidth = box.state === "IGNORED" ? 2 : 3.5;
                     previewCtx.strokeRect(left, top, right - left, bottom - top);
-
                     const label = (box.state === "IGNORED" ? "IGN " : "") + Number(box.ratio).toFixed(3);
                     previewCtx.font = "bold 14px ui-monospace, Menlo, monospace";
                     const tw = previewCtx.measureText(label).width;
@@ -718,14 +926,14 @@ class LocalTelemetryServer(
                           previewCanvas.height = img.naturalHeight;
                         }
                         drawDebugOverlay(img);
-                        previewMeta.textContent = `解像度: ${'$'}{previewCanvas.width}x${'$'}{previewCanvas.height} | ${'$'}{latestDetectText}`;
+                        previewMeta.textContent = `${'$'}{previewCanvas.width}x${'$'}{previewCanvas.height} | ${'$'}{latestDetectText}`;
                         URL.revokeObjectURL(url);
                       };
                       img.onerror = () => URL.revokeObjectURL(url);
                       img.src = url;
                     } else if (res.status === 204) {
                       drawDebugOverlay(null);
-                      previewMeta.textContent = "カメラ待機中（映像フレーム未取得）";
+                      previewMeta.textContent = t().previewWait;
                     }
                   } catch (_) {
                   } finally {
@@ -736,10 +944,7 @@ class LocalTelemetryServer(
                 function setPreviewEnabled(enabled) {
                   previewEnabled = enabled;
                   updatePreviewToggleUi();
-                  if (previewTimer) {
-                    clearInterval(previewTimer);
-                    previewTimer = null;
-                  }
+                  if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
                   if (previewEnabled) {
                     refreshDebugFrame();
                     previewTimer = setInterval(refreshDebugFrame, 900);
@@ -747,43 +952,82 @@ class LocalTelemetryServer(
                 }
 
                 function renderStatus(s) {
-                  currentStatus = s || {};
-                  if (Array.isArray(s.lastBoxes)) {
-                    latestBoxes = s.lastBoxes;
-                  }
-                  setBadge($("monitorBadge"), s.shouldMonitor ? "MONITOR: ON" : "MONITOR: IDLE", s.shouldMonitor ? "ok" : "warn");
-                  setBadge($("blackoutBadge"), s.isBlackoutActive ? "BLACKOUT: ON" : "BLACKOUT: OFF", s.isBlackoutActive ? "err" : "ok");
+                  if (!s || typeof s !== "object") return;
+                  currentStatus = s;
+                  const d = t();
+                  if (Array.isArray(s.lastBoxes)) latestBoxes = s.lastBoxes;
 
-                  $("vPermCam").textContent = s.cameraPermission ? "OK" : "NG";
-                  $("vPermOverlay").textContent = s.overlayPermission ? "OK" : "NG";
-                  $("vPermUsage").textContent = s.usageStatsAvailable ? "OK" : "NG/未取得";
-                  $("vUptime").textContent = (s.uptimeSec ?? "-") + "s";
-
-                  $("vScreen").textContent = String(s.screenInteractive);
-                  $("vFg").textContent = s.foregroundPackage || "unknown";
-                  $("vPlaying").textContent = `${'$'}{s.isMediaPlaying} (music=${'$'}{s.audioIsMusicActive}, cfg=${'$'}{s.activePlaybackCount})`;
-                  $("vReason").textContent = s.idleReason || "ACTIVE";
-
-                  $("vCamBound").textContent = (s.isCameraBound ? "BOUND" : (s.cameraBindInFlight ? "BINDING..." : "UNBOUND")) + (s.cameraState ? ` (${'$'}{s.cameraState})` : "");
                   const camIds = Array.isArray(s.cameraManagerIds) ? s.cameraManagerIds : [];
-                  $("vCamIds").textContent = camIds.length ? camIds.join(",") : "none";
+                  const errStr = String(s.lastCameraError || "");
+                  const thStr = Number(s.threshold ?? 0.06).toFixed(2);
+                  const ratioStr = Number(s.lastRatio ?? 0).toFixed(3);
+
+                  // Hero card (simple mode)
+                  const heroStatus = $("heroStatus");
+                  const heroSub = $("heroSub");
+                  if (camIds.length === 0) {
+                    heroStatus.textContent = d.statusErr;
+                    heroStatus.className = "hero-status err";
+                    heroSub.textContent = d.subErrZero;
+                  } else if (errStr) {
+                    heroStatus.textContent = d.statusErr;
+                    heroStatus.className = "hero-status err";
+                    heroSub.textContent = (errStr.includes("DISABLED") || errStr.includes("error=3")) ? d.subErrPolicy : d.subErrOther;
+                  } else if (s.isBlackoutActive) {
+                    heroStatus.textContent = d.statusDark;
+                    heroStatus.className = "hero-status err";
+                    heroSub.textContent = d.subActive(s.lastFacesCount ?? 0, ratioStr, thStr);
+                  } else if (s.shouldMonitor && s.isCameraBound) {
+                    heroStatus.textContent = d.statusActive;
+                    heroStatus.className = "hero-status ok";
+                    heroSub.textContent = d.subActive(s.lastFacesCount ?? 0, ratioStr, thStr);
+                  } else {
+                    heroStatus.textContent = d.statusIdle;
+                    heroStatus.className = "hero-status warn";
+                    heroSub.textContent = d.subIdle;
+                  }
+
+                  // Alert banner
                   const alertEl = $("cameraAlert");
                   if (camIds.length === 0) {
-                    alertEl.textContent = "⚠ カメラが 0 台として検出されています（USB 未接続、または Android TV の外部カメラ Lazy HAL フリーズの可能性）。抜き差しで戻らない場合は TV を再起動してください。";
+                    alertEl.textContent = d.alertZero;
+                    alertEl.className = "alert-banner visible";
+                  } else if (errStr.includes("DISABLED") || errStr.includes("error=3")) {
+                    alertEl.textContent = d.alertPolicy;
+                    alertEl.className = "alert-banner visible";
+                  } else if (errStr) {
+                    alertEl.textContent = d.alertOther(errStr);
                     alertEl.className = "alert-banner visible";
                   } else {
                     alertEl.textContent = "";
                     alertEl.className = "alert-banner";
                   }
-                  $("vFaces").textContent = `${'$'}{s.lastFacesCount ?? 0} / ${'$'}{s.lastTargetsCount ?? 0}`;
-                  $("vRatio").textContent = `${'$'}{Number(s.lastRatio ?? 0).toFixed(3)} / ${'$'}{Number(s.threshold ?? 0).toFixed(2)}`;
 
+                  // Distance presets
+                  $("tDistTitle").textContent = d.distTitle(thStr);
+                  document.querySelectorAll(".preset-btn").forEach((btn) => {
+                    const v = Number(btn.getAttribute("data-th"));
+                    btn.className = "preset-btn" + (Math.abs(v - Number(thStr)) < 0.005 ? " active" : "");
+                  });
+
+                  // Dev panel fields
+                  $("vPermCam").textContent = s.cameraPermission ? "OK" : "NG";
+                  $("vPermOverlay").textContent = s.overlayPermission ? "OK" : "NG";
+                  $("vPermUsage").textContent = s.usageStatsAvailable ? "OK" : "NG";
+                  $("vUptime").textContent = `${'$'}{s.uptimeSec ?? "-"}s / ${'$'}{s.sseClients ?? 0}`;
+                  $("vScreen").textContent = String(s.screenInteractive);
+                  $("vFg").textContent = s.foregroundPackage || "unknown";
+                  $("vPlaying").textContent = `${'$'}{s.isMediaPlaying} (m=${'$'}{s.audioIsMusicActive}, c=${'$'}{s.activePlaybackCount})`;
+                  $("vReason").textContent = s.idleReason || "ACTIVE";
+                  $("vCamBound").textContent = (s.isCameraBound ? "BOUND" : (s.cameraBindInFlight ? "BINDING..." : "UNBOUND")) + (s.cameraState ? ` (${'$'}{s.cameraState})` : "");
+                  $("vCamIds").textContent = camIds.length ? camIds.join(",") : "none";
+                  $("vFaces").textContent = `${'$'}{s.lastFacesCount ?? 0} / ${'$'}{s.lastTargetsCount ?? 0}`;
+                  $("vRatio").textContent = `${'$'}{ratioStr} / ${'$'}{thStr}`;
                   $("vLastAnalyzed").textContent = s.lastAnalyzedAgoMs >= 0 ? `${'$'}{s.lastAnalyzedAgoMs}ms ago` : "never";
-                  $("vCamErr").textContent = s.lastCameraError || "-";
-                  $("vClients").textContent = String(s.sseClients ?? 0);
+                  $("vCamErr").textContent = errStr || "-";
 
                   if (document.activeElement !== $("inThreshold") && s.threshold != null) {
-                    $("inThreshold").value = Number(s.threshold).toFixed(2);
+                    $("inThreshold").value = thStr;
                   }
                   $("btnYoutubeOnly").textContent = "YouTube限定: " + (s.youtubeOnly ? "ON" : "OFF");
                   $("btnYoutubeOnly").className = s.youtubeOnly ? "active" : "";
@@ -793,28 +1037,20 @@ class LocalTelemetryServer(
 
                 function appendLog(entry) {
                   if (entry.type === "detect" && entry.data) {
-                    if (Array.isArray(entry.data.boxes)) {
-                      latestBoxes = entry.data.boxes;
-                    }
+                    if (Array.isArray(entry.data.boxes)) latestBoxes = entry.data.boxes;
                     const d = entry.data;
                     const mode = d.blackout ? "DARK" : (d.pending ? "HOLD" : "OK");
                     latestDetectText = `ratio=${'$'}{Number(d.ratio ?? 0).toFixed(3)} / ${'$'}{Number(d.threshold ?? 0).toFixed(2)} | ${'$'}{d.targets ?? 0}/${'$'}{d.faces ?? 0} | ${'$'}{mode}`;
-                    if (previewEnabled) {
-                      refreshDebugFrame();
-                    }
+                    if (previewEnabled) refreshDebugFrame();
                   }
                   const div = document.createElement("div");
                   div.className = "log-line lvl-" + (entry.level || "D");
-                  const t = (entry.ts || "").replace("T", " ").replace("Z", "");
+                  const ts = (entry.ts || "").replace("T", " ").replace("Z", "");
                   const extra = entry.data ? " " + JSON.stringify(entry.data) : "";
-                  div.innerHTML = `<span class="ts">${'$'}{t}</span><span class="type">[${'$'}{entry.type || "log"}]</span>${'$'}{escapeHtml(entry.message || "")}${'$'}{escapeHtml(extra)}`;
+                  div.innerHTML = `<span class="ts">${'$'}{ts}</span><span class="type">[${'$'}{entry.type || "log"}]</span>${'$'}{escapeHtml(entry.message || "")}${'$'}{escapeHtml(extra)}`;
                   logBox.appendChild(div);
-                  while (logBox.childNodes.length > 500) {
-                    logBox.removeChild(logBox.firstChild);
-                  }
-                  if ($("chkAutoScroll").checked) {
-                    logBox.scrollTop = logBox.scrollHeight;
-                  }
+                  while (logBox.childNodes.length > 500) logBox.removeChild(logBox.firstChild);
+                  if ($("chkAutoScroll").checked) logBox.scrollTop = logBox.scrollHeight;
                 }
 
                 function escapeHtml(str) {
@@ -827,32 +1063,41 @@ class LocalTelemetryServer(
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
                   });
-                  if (res.ok) {
-                    renderStatus(await res.json());
-                  }
+                  if (res.ok) renderStatus(await res.json());
                 }
 
-                $("btnApplyThreshold").onclick = () => postConfig({ threshold: parseFloat($("inThreshold").value) });
+                $("btnLangJa").onclick = () => { lang = "ja"; localStorage.setItem("tvp_lang", lang); applyLanguage(); };
+                $("btnLangVi").onclick = () => { lang = "vi"; localStorage.setItem("tvp_lang", lang); applyLanguage(); };
+                $("btnToggleDev").onclick = () => { devOpen = !devOpen; localStorage.setItem("tvp_dev", devOpen ? "1" : "0"); applyLanguage(); };
+
+                $("btnRestartSimple").onclick = async () => {
+                  await postConfig({ action: "restart_service" });
+                  showToast(t().toastRestart);
+                };
                 $("btnDebugPreview").onclick = () => setPreviewEnabled(!previewEnabled);
+
+                document.querySelectorAll(".preset-btn").forEach((btn) => {
+                  btn.onclick = async () => {
+                    const th = parseFloat(btn.getAttribute("data-th"));
+                    await postConfig({ threshold: th });
+                    showToast(t().toastThreshold(th.toFixed(2)));
+                  };
+                });
+
+                $("btnApplyThreshold").onclick = () => postConfig({ threshold: parseFloat($("inThreshold").value) });
                 $("btnYoutubeOnly").onclick = () => postConfig({ youtubeOnly: !currentStatus.youtubeOnly });
                 $("btnRequirePlayback").onclick = () => postConfig({ requirePlayback: !currentStatus.requirePlayback });
+                $("btnReconnectCam").onclick = () => postConfig({ action: "reconnect_camera" });
                 $("btnReeval").onclick = () => postConfig({ action: "reevaluate" });
                 $("btnDownload").onclick = () => { window.location.href = "/logs?format=ndjson"; };
-                $("btnClear").onclick = async () => {
-                  await fetch("/logs/clear", { method: "POST" });
-                  logBox.innerHTML = "";
-                };
+                $("btnClear").onclick = async () => { await fetch("/logs/clear", { method: "POST" }); logBox.innerHTML = ""; };
 
                 function connectSse() {
                   const es = new EventSource("/events");
-                  es.onopen = () => setBadge($("connBadge"), "SSE 接続中", "ok");
-                  es.onerror = () => setBadge($("connBadge"), "再接続待ち...", "err");
-                  es.addEventListener("status", (ev) => {
-                    try { renderStatus(JSON.parse(ev.data)); } catch (_) {}
-                  });
-                  es.addEventListener("log", (ev) => {
-                    try { appendLog(JSON.parse(ev.data)); } catch (_) {}
-                  });
+                  es.onopen = () => { $("connBadge").textContent = "SSE ON"; };
+                  es.onerror = () => { $("connBadge").textContent = "SSE RETRY"; };
+                  es.addEventListener("status", (ev) => { try { renderStatus(JSON.parse(ev.data)); } catch (_) {} });
+                  es.addEventListener("log", (ev) => { try { appendLog(JSON.parse(ev.data)); } catch (_) {} });
                 }
 
                 setInterval(async () => {
@@ -862,6 +1107,7 @@ class LocalTelemetryServer(
                   } catch (_) {}
                 }, 3000);
 
+                applyLanguage();
                 connectSse();
               </script>
             </body>

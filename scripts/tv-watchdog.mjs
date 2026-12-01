@@ -121,6 +121,23 @@ async function triggerAdbReboot() {
   });
 }
 
+async function triggerForegroundRefresh() {
+  await execFileAsync(ADB_BIN, ["connect", ADB_TARGET], { timeout: 10_000 });
+  await execFileAsync(
+    ADB_BIN,
+    [
+      "-s",
+      ADB_TARGET,
+      "shell",
+      "am",
+      "start",
+      "-n",
+      "com.example.tvproximity/.MainActivity",
+    ],
+    { timeout: 10_000 },
+  );
+}
+
 async function checkOnce() {
   const state = loadState();
   const nowMs = Date.now();
@@ -149,6 +166,12 @@ async function checkOnce() {
 
   if (state.lastCameraCount !== null && state.lastCameraCount === 0 && camCount > 0) {
     await emitEvent("camera_recovered", { cameraIds: camIds });
+    try {
+      await triggerForegroundRefresh();
+      await emitEvent("foreground_refresh_sent", { reason: "post_recovery" });
+    } catch (err) {
+      await emitEvent("foreground_refresh_failed", { error: err.message });
+    }
   } else if (state.lastCameraCount !== 0 && camCount === 0) {
     await emitEvent("camera_zero_detected", {
       fg: status.foregroundPackage,
@@ -158,6 +181,21 @@ async function checkOnce() {
     });
   }
   state.lastCameraCount = camCount;
+
+  const errText = String(status.lastCameraError || "");
+  if (
+    (errText.includes("DISABLED") || errText.includes("error=3")) &&
+    nowMs - (state.lastFgRefreshAtMs || 0) >= 60_000
+  ) {
+    state.lastFgRefreshAtMs = nowMs;
+    await emitEvent("camera_policy_disabled_detected", { error: errText });
+    try {
+      await triggerForegroundRefresh();
+      await emitEvent("foreground_refresh_sent", { reason: "camera_disabled_policy" });
+    } catch (err) {
+      await emitEvent("foreground_refresh_failed", { error: err.message });
+    }
+  }
 
   if (status.isBlackoutActive && !state.lastBlackout) {
     await emitEvent("blackout_started", {
