@@ -128,3 +128,8 @@ Contributions, bug reports, and device compatibility notes are welcome! Please s
 ## License
 
 MIT License — see [LICENSE](LICENSE) for details.
+
+## Maintainer & Contact
+
+- Operator: [MOIO Studio](https://tnihei.com/moio-studio/)
+- Contact: support@tnihei.com

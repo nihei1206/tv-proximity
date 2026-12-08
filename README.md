@@ -110,3 +110,8 @@ AI コーディングエージェントで自宅向けにカスタマイズし�
 ## License
 
 MIT License — 詳細は [LICENSE](LICENSE) を参照してください。
+
+## 運営・連絡先
+
+- 運営元: [MOIO Studio](https://tnihei.com/moio-studio/)
+- 連絡先: support@tnihei.com
