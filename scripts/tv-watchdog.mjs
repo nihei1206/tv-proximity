@@ -34,6 +34,9 @@ const AUTO_REBOOT_ENABLED = process.env.TV_AUTO_REBOOT !== "false";
 const ON_EVENT_CMD = process.env.TV_ON_EVENT_CMD || "";
 const ONCE_MODE = process.argv.includes("--once");
 
+const QUIET_START = process.env.TV_QUIET_START || "";
+const QUIET_END = process.env.TV_QUIET_END || "";
+
 const LOG_DIR =
   process.env.TV_LOG_DIR || path.join(os.homedir(), "Library/Logs");
 const STATE_FILE = path.join(LOG_DIR, "tv-proximity-watchdog-state.json");
@@ -41,6 +44,27 @@ const EVENTS_FILE = path.join(LOG_DIR, "tv-proximity-events.jsonl");
 
 const STATUS_URL = `http://${TV_IP}:${TELEMETRY_PORT}/status`;
 const ADB_TARGET = `${TV_IP}:5555`;
+
+function isQuietHour() {
+  if (!QUIET_START || !QUIET_END) return false;
+
+  const d = new Date();
+  const currentTotalMin = d.getHours() * 60 + d.getMinutes();
+
+  const [startH, startM] = QUIET_START.split(':').map(Number);
+  const [endH, endM] = QUIET_END.split(':').map(Number);
+
+  if (isNaN(startH) || isNaN(startM) || isNaN(endH) || isNaN(endM)) return false;
+
+  const startTotalMin = startH * 60 + startM;
+  const endTotalMin = endH * 60 + endM;
+
+  if (startTotalMin <= endTotalMin) {
+    return currentTotalMin >= startTotalMin && currentTotalMin < endTotalMin;
+  } else {
+    return currentTotalMin >= startTotalMin || currentTotalMin < endTotalMin;
+  }
+}
 
 function ensureLogDir() {
   fs.mkdirSync(LOG_DIR, { recursive: true });
@@ -139,6 +163,10 @@ async function triggerForegroundRefresh() {
 }
 
 async function checkOnce() {
+  if (isQuietHour()) {
+    return;
+  }
+
   const state = loadState();
   const nowMs = Date.now();
 
@@ -242,8 +270,9 @@ async function checkOnce() {
 }
 
 async function main() {
+  const quietHours = (QUIET_START && QUIET_END) ? `${QUIET_START}-${QUIET_END}` : "none";
   console.log(
-    `[tv-proximity-watchdog] target=${STATUS_URL} autoReboot=${AUTO_REBOOT_ENABLED} pollMs=${POLL_INTERVAL_MS}`,
+    `[tv-proximity-watchdog] target=${STATUS_URL} autoReboot=${AUTO_REBOOT_ENABLED} pollMs=${POLL_INTERVAL_MS} quietHours=${quietHours}`,
   );
   if (ONCE_MODE) {
     await checkOnce();
