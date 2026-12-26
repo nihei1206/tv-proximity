@@ -695,15 +695,15 @@ class LocalTelemetryServer(
               </div>
 
               <div class="card">
-                <h2 id="tDistTitle">📏 暗転する距離（今の設定: 0.06）</h2>
+                <h2 id="tDistTitle">📏 暗転する距離（今の設定: 0.055）</h2>
                 <div class="presets">
                   <button class="preset-btn" data-th="0.05" id="btnPresetFar">
                     <span id="tFar">遠めで暗転</span>
                     <span class="val">0.05</span>
                   </button>
-                  <button class="preset-btn" data-th="0.06" id="btnPresetNormal">
+                  <button class="preset-btn" data-th="0.055" id="btnPresetNormal">
                     <span id="tNormal">ふつう</span>
-                    <span class="val">0.06</span>
+                    <span class="val">0.055</span>
                   </button>
                   <button class="preset-btn" data-th="0.08" id="btnPresetNear">
                     <span id="tNear">近めで暗転</span>
@@ -748,7 +748,7 @@ class LocalTelemetryServer(
                 <div class="card dev-controls">
                   <label class="inline">
                     threshold:
-                    <input id="inThreshold" type="number" step="0.01" min="0.03" max="0.95" value="0.06" style="width:74px" />
+                    <input id="inThreshold" type="number" step="0.005" min="0.03" max="0.95" value="0.055" style="width:74px" />
                   </label>
                   <button id="btnApplyThreshold">適用</button>
                   <button id="btnYoutubeOnly">YouTube限定: ON</button>
@@ -959,7 +959,7 @@ class LocalTelemetryServer(
 
                   const camIds = Array.isArray(s.cameraManagerIds) ? s.cameraManagerIds : [];
                   const errStr = String(s.lastCameraError || "");
-                  const thStr = Number(s.threshold ?? 0.06).toFixed(2);
+                  const thStr = Number(s.threshold ?? 0.055).toFixed(3);
                   const ratioStr = Number(s.lastRatio ?? 0).toFixed(3);
 
                   // Hero card (simple mode)
@@ -1007,7 +1007,7 @@ class LocalTelemetryServer(
                   $("tDistTitle").textContent = d.distTitle(thStr);
                   document.querySelectorAll(".preset-btn").forEach((btn) => {
                     const v = Number(btn.getAttribute("data-th"));
-                    btn.className = "preset-btn" + (Math.abs(v - Number(thStr)) < 0.005 ? " active" : "");
+                    btn.className = "preset-btn" + (Math.abs(v - Number(thStr)) < 0.001 ? " active" : "");
                   });
 
                   // Dev panel fields
@@ -1040,7 +1040,7 @@ class LocalTelemetryServer(
                     if (Array.isArray(entry.data.boxes)) latestBoxes = entry.data.boxes;
                     const d = entry.data;
                     const mode = d.blackout ? "DARK" : (d.pending ? "HOLD" : "OK");
-                    latestDetectText = `ratio=${'$'}{Number(d.ratio ?? 0).toFixed(3)} / ${'$'}{Number(d.threshold ?? 0).toFixed(2)} | ${'$'}{d.targets ?? 0}/${'$'}{d.faces ?? 0} | ${'$'}{mode}`;
+                    latestDetectText = `ratio=${'$'}{Number(d.ratio ?? 0).toFixed(3)} / ${'$'}{Number(d.threshold ?? 0).toFixed(3)} | ${'$'}{d.targets ?? 0}/${'$'}{d.faces ?? 0} | ${'$'}{mode}`;
                     if (previewEnabled) refreshDebugFrame();
                   }
                   const div = document.createElement("div");
@@ -1080,7 +1080,7 @@ class LocalTelemetryServer(
                   btn.onclick = async () => {
                     const th = parseFloat(btn.getAttribute("data-th"));
                     await postConfig({ threshold: th });
-                    showToast(t().toastThreshold(th.toFixed(2)));
+                    showToast(t().toastThreshold(th.toFixed(3)));
                   };
                 });
 

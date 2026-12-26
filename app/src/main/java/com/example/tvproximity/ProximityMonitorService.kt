@@ -251,7 +251,7 @@ class ProximityMonitorService : LifecycleService() {
             "lifecycle",
             String.format(
                 Locale.US,
-                "Service active (camera2=dynamic, target=%dx%d, youtubeOnly=%b, requirePlayback=%b, threshold=%.2f, intervalMs=%d, enterDebounceMs=%d, releaseDebounceMs=%d)",
+                "Service active (camera2=dynamic, target=%dx%d, youtubeOnly=%b, requirePlayback=%b, threshold=%.3f, intervalMs=%d, enterDebounceMs=%d, releaseDebounceMs=%d)",
                 TARGET_WIDTH,
                 TARGET_HEIGHT,
                 youtubeOnly,
@@ -346,7 +346,7 @@ class ProximityMonitorService : LifecycleService() {
         params["threshold"]?.toFloatOrNull()?.let { requested ->
             if (requested in 0.03f..0.95f) {
                 proximityThreshold = requested
-                changes.add(String.format(Locale.US, "threshold=%.2f", requested))
+                changes.add(String.format(Locale.US, "threshold=%.3f", requested))
             }
         }
         params["youtubeOnly"]?.let { raw ->
@@ -1080,7 +1080,7 @@ class ProximityMonitorService : LifecycleService() {
             "detect",
             String.format(
                 Locale.US,
-                "faces=%d targets=%d ratio=%.3f threshold=%.2f near=%b pending=%b blackout=%b",
+                "faces=%d targets=%d ratio=%.3f threshold=%.3f near=%b pending=%b blackout=%b",
                 faces.size,
                 targetFaces.size,
                 targetRatio,
@@ -1093,7 +1093,7 @@ class ProximityMonitorService : LifecycleService() {
                 "faces" to faces.size,
                 "targets" to targetFaces.size,
                 "ratio" to String.format(Locale.US, "%.3f", targetRatio).toDouble(),
-                "threshold" to String.format(Locale.US, "%.2f", threshold).toDouble(),
+                "threshold" to String.format(Locale.US, "%.3f", threshold).toDouble(),
                 "near" to isTooClose,
                 "pending" to isPendingDark,
                 "blackout" to isBlackoutActive,
@@ -1142,7 +1142,7 @@ class ProximityMonitorService : LifecycleService() {
 
         const val EXTRA_THRESHOLD = "threshold"
 
-        const val DEFAULT_PROXIMITY_THRESHOLD = 0.06f
+        const val DEFAULT_PROXIMITY_THRESHOLD = 0.055f
         private const val TARGET_WIDTH = 640
         private const val TARGET_HEIGHT = 480
         private const val LOWER_FACE_BAND_NORM = 0.15f
