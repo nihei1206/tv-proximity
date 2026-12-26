@@ -464,12 +464,15 @@ class LocalTelemetryServer(
                   display: flex;
                   justify-content: space-between;
                   align-items: center;
+                  flex-wrap: wrap;
                   gap: 8px;
                   margin-bottom: 14px;
                 }
                 h1 { margin: 0; font-size: 18px; }
                 .top-actions {
                   display: flex;
+                  flex-wrap: wrap;
+                  justify-content: flex-end;
                   gap: 6px;
                   align-items: center;
                 }
@@ -478,8 +481,11 @@ class LocalTelemetryServer(
                   color: var(--text);
                   border: 1px solid var(--border);
                   border-radius: 999px;
-                  padding: 5px 11px;
+                  padding: 6px 12px;
                   font-size: 12px;
+                  white-space: nowrap;
+                  flex-shrink: 0;
+                  touch-action: manipulation;
                   cursor: pointer;
                 }
                 .pill-btn.active {
@@ -671,7 +677,7 @@ class LocalTelemetryServer(
                 <div class="top-actions">
                   <button id="btnLangJa" class="pill-btn">日本語</button>
                   <button id="btnLangVi" class="pill-btn">Tiếng Việt</button>
-                  <button id="btnToggleDev" class="pill-btn">Dev</button>
+                  <button id="btnToggleDev" type="button" class="pill-btn" aria-expanded="false" aria-controls="devPanel">Dev</button>
                 </div>
               </header>
 
@@ -695,15 +701,15 @@ class LocalTelemetryServer(
               </div>
 
               <div class="card">
-                <h2 id="tDistTitle">📏 暗転する距離（今の設定: 0.065）</h2>
+                <h2 id="tDistTitle">📏 暗転する距離（今の設定: 0.070）</h2>
                 <div class="presets">
                   <button class="preset-btn" data-th="0.05" id="btnPresetFar">
                     <span id="tFar">遠めで暗転</span>
                     <span class="val">0.05</span>
                   </button>
-                  <button class="preset-btn" data-th="0.065" id="btnPresetNormal">
+                  <button class="preset-btn" data-th="0.07" id="btnPresetNormal">
                     <span id="tNormal">ふつう</span>
-                    <span class="val">0.065</span>
+                    <span class="val">0.07</span>
                   </button>
                   <button class="preset-btn" data-th="0.08" id="btnPresetNear">
                     <span id="tNear">近めで暗転</span>
@@ -748,7 +754,7 @@ class LocalTelemetryServer(
                 <div class="card dev-controls">
                   <label class="inline">
                     threshold:
-                    <input id="inThreshold" type="number" step="0.005" min="0.03" max="0.95" value="0.065" style="width:74px" />
+                    <input id="inThreshold" type="number" step="0.005" min="0.03" max="0.95" value="0.070" style="width:74px" />
                   </label>
                   <button id="btnApplyThreshold">適用</button>
                   <button id="btnYoutubeOnly">YouTube限定: ON</button>
@@ -827,9 +833,16 @@ class LocalTelemetryServer(
                   }
                 };
 
-                let lang = localStorage.getItem("tvp_lang") || "ja";
+                function safeGetStorage(key) {
+                  try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch (_) { return null; }
+                }
+                function safeSetStorage(key, val) {
+                  try { if (window.localStorage) window.localStorage.setItem(key, val); } catch (_) {}
+                }
+
+                let lang = safeGetStorage("tvp_lang") || "ja";
                 if (!I18N[lang]) lang = "ja";
-                let devOpen = localStorage.getItem("tvp_dev") === "1";
+                let devOpen = safeGetStorage("tvp_dev") === "1";
                 let currentStatus = {};
                 let previewEnabled = false;
                 let latestBoxes = [];
@@ -867,7 +880,10 @@ class LocalTelemetryServer(
                   $("tPreviewTitle").textContent = d.previewTitle;
                   $("btnLangJa").className = "pill-btn" + (lang === "ja" ? " active" : "");
                   $("btnLangVi").className = "pill-btn" + (lang === "vi" ? " active" : "");
-                  $("btnToggleDev").className = "pill-btn" + (devOpen ? " active" : "");
+                  const devBtn = $("btnToggleDev");
+                  devBtn.className = "pill-btn" + (devOpen ? " active" : "");
+                  devBtn.textContent = devOpen ? "Dev: ON" : "Dev";
+                  devBtn.setAttribute("aria-expanded", devOpen ? "true" : "false");
                   $("devPanel").className = devOpen ? "visible" : "";
                   renderStatus(currentStatus);
                 }
@@ -959,7 +975,7 @@ class LocalTelemetryServer(
 
                   const camIds = Array.isArray(s.cameraManagerIds) ? s.cameraManagerIds : [];
                   const errStr = String(s.lastCameraError || "");
-                  const thStr = Number(s.threshold ?? 0.065).toFixed(3);
+                  const thStr = Number(s.threshold ?? 0.07).toFixed(3);
                   const ratioStr = Number(s.lastRatio ?? 0).toFixed(3);
 
                   // Hero card (simple mode)
@@ -1066,9 +1082,16 @@ class LocalTelemetryServer(
                   if (res.ok) renderStatus(await res.json());
                 }
 
-                $("btnLangJa").onclick = () => { lang = "ja"; localStorage.setItem("tvp_lang", lang); applyLanguage(); };
-                $("btnLangVi").onclick = () => { lang = "vi"; localStorage.setItem("tvp_lang", lang); applyLanguage(); };
-                $("btnToggleDev").onclick = () => { devOpen = !devOpen; localStorage.setItem("tvp_dev", devOpen ? "1" : "0"); applyLanguage(); };
+                $("btnLangJa").onclick = () => { lang = "ja"; safeSetStorage("tvp_lang", lang); applyLanguage(); };
+                $("btnLangVi").onclick = () => { lang = "vi"; safeSetStorage("tvp_lang", lang); applyLanguage(); };
+                $("btnToggleDev").onclick = () => {
+                  devOpen = !devOpen;
+                  safeSetStorage("tvp_dev", devOpen ? "1" : "0");
+                  applyLanguage();
+                  if (devOpen && typeof $("devPanel").scrollIntoView === "function") {
+                    $("devPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+                  }
+                };
 
                 $("btnRestartSimple").onclick = async () => {
                   await postConfig({ action: "restart_service" });
@@ -1108,7 +1131,7 @@ class LocalTelemetryServer(
                 }, 3000);
 
                 applyLanguage();
-                connectSse();
+                try { connectSse(); } catch (_) {}
               </script>
             </body>
             </html>
