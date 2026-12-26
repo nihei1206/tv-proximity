@@ -27,6 +27,9 @@ const POLL_INTERVAL_MS = Number(process.env.TV_POLL_INTERVAL_MS || 60_000);
 const REBOOT_COOLDOWN_MS = Number(
   process.env.TV_REBOOT_COOLDOWN_MS || 60 * 60 * 1000,
 );
+const REBOOT_FAIL_BACKOFF_MS = Number(
+  process.env.TV_REBOOT_FAIL_BACKOFF_MS || 15 * 60 * 1000,
+);
 const ZERO_CAM_CONFIRM_POLLS = Number(
   process.env.TV_ZERO_CAM_CONFIRM_POLLS || 2,
 );
@@ -138,15 +141,27 @@ function isSafeToReboot(status) {
   return true;
 }
 
+async function ensureAdbConnected() {
+  const { stdout, stderr } = await execFileAsync(
+    ADB_BIN,
+    ["connect", ADB_TARGET],
+    { timeout: 10_000 },
+  );
+  const output = `${stdout || ""}\n${stderr || ""}`.trim();
+  if (/failed to connect|cannot connect|unable to connect/i.test(output)) {
+    throw new Error(`adb connect failed: ${output}`);
+  }
+}
+
 async function triggerAdbReboot() {
-  await execFileAsync(ADB_BIN, ["connect", ADB_TARGET], { timeout: 10_000 });
+  await ensureAdbConnected();
   await execFileAsync(ADB_BIN, ["-s", ADB_TARGET, "reboot"], {
     timeout: 10_000,
   });
 }
 
 async function triggerForegroundRefresh() {
-  await execFileAsync(ADB_BIN, ["connect", ADB_TARGET], { timeout: 10_000 });
+  await ensureAdbConnected();
   await execFileAsync(
     ADB_BIN,
     [
@@ -242,12 +257,16 @@ async function checkOnce() {
     state.consecutiveZeroCam = (state.consecutiveZeroCam || 0) + 1;
 
     const cooldownElapsed = nowMs - (state.lastRebootAtMs || 0) >= REBOOT_COOLDOWN_MS;
+    const retryBackoffElapsed =
+      nowMs - (state.lastRebootAttemptAtMs || 0) >= REBOOT_FAIL_BACKOFF_MS;
     if (
       AUTO_REBOOT_ENABLED &&
       state.consecutiveZeroCam >= ZERO_CAM_CONFIRM_POLLS &&
       cooldownElapsed &&
+      retryBackoffElapsed &&
       isSafeToReboot(status)
     ) {
+      state.lastRebootAttemptAtMs = nowMs;
       await emitEvent("auto_reboot_triggered", {
         reason: "camera_zero_hal_freeze",
         consecutiveZeroCam: state.consecutiveZeroCam,
