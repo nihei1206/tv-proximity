@@ -695,15 +695,15 @@ class LocalTelemetryServer(
               </div>
 
               <div class="card">
-                <h2 id="tDistTitle">📏 暗転する距離（今の設定: 0.055）</h2>
+                <h2 id="tDistTitle">📏 暗転する距離（今の設定: 0.065）</h2>
                 <div class="presets">
                   <button class="preset-btn" data-th="0.05" id="btnPresetFar">
                     <span id="tFar">遠めで暗転</span>
                     <span class="val">0.05</span>
                   </button>
-                  <button class="preset-btn" data-th="0.055" id="btnPresetNormal">
+                  <button class="preset-btn" data-th="0.065" id="btnPresetNormal">
                     <span id="tNormal">ふつう</span>
-                    <span class="val">0.055</span>
+                    <span class="val">0.065</span>
                   </button>
                   <button class="preset-btn" data-th="0.08" id="btnPresetNear">
                     <span id="tNear">近めで暗転</span>
@@ -748,7 +748,7 @@ class LocalTelemetryServer(
                 <div class="card dev-controls">
                   <label class="inline">
                     threshold:
-                    <input id="inThreshold" type="number" step="0.005" min="0.03" max="0.95" value="0.055" style="width:74px" />
+                    <input id="inThreshold" type="number" step="0.005" min="0.03" max="0.95" value="0.065" style="width:74px" />
                   </label>
                   <button id="btnApplyThreshold">適用</button>
                   <button id="btnYoutubeOnly">YouTube限定: ON</button>
@@ -959,7 +959,7 @@ class LocalTelemetryServer(
 
                   const camIds = Array.isArray(s.cameraManagerIds) ? s.cameraManagerIds : [];
                   const errStr = String(s.lastCameraError || "");
-                  const thStr = Number(s.threshold ?? 0.055).toFixed(3);
+                  const thStr = Number(s.threshold ?? 0.065).toFixed(3);
                   const ratioStr = Number(s.lastRatio ?? 0).toFixed(3);
 
                   // Hero card (simple mode)

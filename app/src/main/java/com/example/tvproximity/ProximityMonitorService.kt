@@ -1142,7 +1142,7 @@ class ProximityMonitorService : LifecycleService() {
 
         const val EXTRA_THRESHOLD = "threshold"
 
-        const val DEFAULT_PROXIMITY_THRESHOLD = 0.055f
+        const val DEFAULT_PROXIMITY_THRESHOLD = 0.065f
         private const val TARGET_WIDTH = 640
         private const val TARGET_HEIGHT = 480
         private const val LOWER_FACE_BAND_NORM = 0.15f
